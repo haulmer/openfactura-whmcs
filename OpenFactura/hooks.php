@@ -7,283 +7,211 @@
  */
 
 use WHMCS\Database\Capsule;
- 
+use WHMCS\Module\Addon\OpenFactura\Core\OpenFacturaConfig;
+use WHMCS\Module\Addon\OpenFactura\Core\RulesChecker;
+use WHMCS\Module\Addon\OpenFactura\Core\DocumentCreator;
+use WHMCS\Module\Addon\OpenFactura\Core\DTE\DTEService;
+use WHMCS\Module\Addon\OpenFactura\Core\DTE\JsonBuilder;
+use WHMCS\Module\Addon\OpenFactura\Core\Utils\InstallmentPaymentUtils;
+
+function openfacturaCreateDocument($invoiceId, $new_emission_attempts){
+    $config = OpenFacturaConfig::get();
+    if (isset($config)) {
+        $invoice = localAPI('GetInvoice', array('invoiceid' => $invoiceId));
+        $user = localAPI('GetClientsDetails', array('clientid' => $invoice['userid']));
+        $dteService = new DTEService($config->url_send, $config->apikey);
+        $jsonBuilder = new JsonBuilder();
+        $documentCreator = new DocumentCreator($dteService, $jsonBuilder, $config, $user, $invoice);
+        $documentCreator->run($new_emission_attempts);
+    }
+}
+
 add_hook('InvoicePaid', 2, function($vars) {
-    require_once dirname( dirname( __DIR__ ) ) . DIRECTORY_SEPARATOR . 'addons' . DIRECTORY_SEPARATOR . 'OpenFactura' . DIRECTORY_SEPARATOR . 'lib'. DIRECTORY_SEPARATOR . 'function_openfactura.php';
-    $adminUsername = openfactura_getAdmin()->username;
-    $invoiceid = $vars['invoiceid'];
-    // Search the invoice
-    $result_invoice = localAPI('getinvoice', array('invoiceid' => $invoiceid), $adminUsername);
-    $client = localAPI('GetClientsDetails', array('clientid' => $result_invoice['userid']), $adminUsername);
-    // Validate total and currency
-    if($result_invoice['total'] > 10 and $client['currency_code'] == 'CLP' and $client['countrycode'] == 'CL'  and $result_invoice['tax'] > 0 ){
-        $openfactura_config = Capsule::table('mod_openfactura_config')->get();
+    try {
+        openfacturaCreateDocument($vars['invoiceid'], 0);
+    } catch (\Exception $e) {
+        logActivity("[billing-error] InvoicePaid-openFactura: " . $e->getMessage());
+    }
+});
 
-        if(isset($openfactura_config[0])){
-            // Build json to send to openfactura
-            $url = $openfactura_config[0]->url_send . 'v2/dte/document';
-            $header = [
-                'apikey: ' . $openfactura_config[0]->apikey,
-                'Content-Type: application/json',
-                'Idempotency-Key: '. $invoiceid
-            ];
-            $MntNeto = 0;
-            $detalle = [];
-            $descuento = [];
-            $descuentoTotal = 0;
-            $cont = 0; 
-            foreach ($result_invoice['items']['item'] as $key => $value) {
-                $cont++; 
-                if($value['amount'] < 0){
-                    // Create discount item with price 0
-                    array_push($detalle ,[
-                        "NroLinDet" => $cont,
-                        "NmbItem" => 'Descuento',
-                        "DscItem" => substr($value['description'], 0,1000),
-                        "QtyItem" => 1,
-                        "PrcItem" => 1,
-                        "MontoItem" => 0
-                    ]);
-                    // Add discount
-                    $MntNeto = $MntNeto + $value['amount'];
-                    $descuentoTotal = $descuentoTotal + $value['amount']*-1 ;
-                }
-                else if($value['amount'] == 0){
-                    // Create item of value 0
-                    $nmb = substr(preg_replace("/\([^)]+\)/","",$value['description']) , 0,80);
-                    if (empty($nmb)) {
-                        $nmb = "Item " . $cont;
-                    }
-                    array_push($detalle ,[
-                        "NroLinDet" => $cont,
-                        "NmbItem" => $nmb,
-                        "DscItem" => substr($value['description'], 0,1000),
-                        "QtyItem" => 1,
-                        "PrcItem" => 1,
-                        "MontoItem" => 0
-                    ]);
-                }
+function getInvoicesToRetry($startDate, $endDate, $actualDate){
 
-                else{
-                    $nmb = substr(preg_replace("/\([^)]+\)/","",$value['description']) , 0,80);
-                    if (empty($nmb)) {
-                        $nmb = "Item " . $cont;
-                    }
-                    array_push($detalle ,[
-                        "NroLinDet" => $cont,
-                        "NmbItem" => $nmb,
-                        "DscItem" => substr($value['description'], 0,1000),
-                        "QtyItem" => 1,
-                        "PrcItem" => $value['amount'],
-                        "MontoItem" => round($value['amount'])   
-                    ]);
-                    // Calculate net amount
-                    $MntNeto = $value['amount'] + $MntNeto;
-                }
-            }
-            // Openfactura performs the calculations that come from the variables tax, total, Net Mnt based on the net amount
-            // To apply a credit, the value of the net amount must be changed to match the total amount to be paid
-            $result_invoice['tax'] =  round( $MntNeto * ($result_invoice['taxrate']/100) );
-            $result_invoice['total'] = ($result_invoice['tax'] + $MntNeto)-$result_invoice['credit'];
+    return Capsule::table('tblinvoices')
+            ->distinct()
+            ->join('tblclients', 'tblinvoices.userid', '=', 'tblclients.id')
+            ->join('tblcurrencies', 'tblclients.currency', '=', 'tblcurrencies.id')
+            ->leftjoin('mod_openfactura_retries', 'mod_openfactura_retries.invoice_id', '=', 'tblinvoices.id')
+            ->whereNotIn('tblinvoices.id', function ($query) {
+                $query->select('invoice_id')
+                    ->from('mod_openfactura_registry');
+            })
+            ->whereNotIn('tblinvoices.id', function ($query) {
+                $query->select('invoice_id')
+                    ->from('mod_openfactura_installment_invoices');
+            })
+            ->where('tblinvoices.status', 'Paid')
+            ->where('tblinvoices.total', '>', RulesChecker::$MIN_TOTAL)
+            ->where('tblinvoices.tax', '>', RulesChecker::$MIN_TAX)
+            ->where('tblclients.country', RulesChecker::$COUNTRY_CODE)
+            ->where('tblcurrencies.code', RulesChecker::$CURRENCY_CODE)
+            ->where('tblinvoices.datepaid', '>', $startDate)
+            ->where('tblinvoices.datepaid', '<', $endDate)
+            ->where(function ($query) use ($actualDate) {
+                $query->whereNull('mod_openfactura_retries.emission_attempts')
+                    ->orWhere('mod_openfactura_retries.emission_attempts', '=', 1)
+                    ->orWhere(function ($q) use ($actualDate) {
+                        $q->where('mod_openfactura_retries.emission_attempts', '=', 2)
+                          ->where(Capsule::raw("DATE_ADD(mod_openfactura_retries.updated_at, INTERVAL 10 MINUTE)"), '<=', $actualDate);
+                    })
+                    ->orWhere(function ($q) use ($actualDate) {
+                        $q->where('mod_openfactura_retries.emission_attempts', '=', 3)
+                          ->where(Capsule::raw("DATE_ADD(mod_openfactura_retries.updated_at, INTERVAL 15 MINUTE)"), '<=', $actualDate);
+                    })
+                    ->orWhere(function ($q) use ($actualDate) {
+                        $q->where('mod_openfactura_retries.emission_attempts', '=', 4)
+                          ->where(Capsule::raw("DATE_ADD(mod_openfactura_retries.updated_at, INTERVAL 20 MINUTE)"), '<=', $actualDate);
+                    });
+            })
+            ->get(['tblinvoices.id', 'mod_openfactura_retries.emission_attempts']);                    
+}
 
-            // if credit is applied it must be added to discounts and create item
-            if($result_invoice['credit'] > 0){
-                $result_invoice['credit']=round($MntNeto-($result_invoice['total']/(($result_invoice['taxrate']/100)+1)));
-                $descuentoTotal += $result_invoice['credit'];
-                $MntNeto=round($result_invoice['total']/(($result_invoice['taxrate']/100)+1));
-                $result_invoice['tax'] =  round( $MntNeto * ($result_invoice['taxrate']/100) );
-                array_push($detalle ,[
-                        "NroLinDet" => $cont+1,
-                        "NmbItem" => 'Crédito',
-                        "DscItem" => 'Se aplica crédito neto de: $'.$result_invoice['credit'],
-                        "QtyItem" => 1,
-                        "PrcItem" => 1,
-                        "MontoItem" => 0
-                    ]);
-            }
-                
-            if($descuentoTotal != 0){
-            // Create global discount
-                array_push($descuento,[ 
-                    "NroLinDR" => 1,
-                    "TpoMov" => "D",
-                    "TpoValor" => "$",
-                    "ValorDR" => $descuentoTotal
-                ]); 
-            }
+function getCompanyNameConfiguredInWHMCS(){
+    $companyName = 'WHMCS-MYHAULMER';
+    $command = 'GetConfigurationValue';
+    $postData = array(
+        'setting' => 'CompanyName',
+    );
+    $results = localAPI($command, $postData);
+    if($results['result'] == 'success'){
+        $companyName = $results['value'];
+    }
+    return $companyName;
+}
 
-            $user = localAPI('GetClientsDetails', array('clientid' => $result_invoice['userid']), $adminUsername);            
-            //acteco
-            $acteco_json = json_decode(base64_decode($openfactura_config[0]->actividades_economicas,true),true);
-            foreach ($acteco_json as $key => $value) {
-                if($value['actividadEconomica'] == $openfactura_config[0]->actividad_economica_active ){
-                    $acteco = $value['codigoActividadEconomica'];
-                    break;
+function sendAlertBySlack($message){
+    include '/usr/share/apache2/html/configuration.php';
+    $SLACK_CHANNEL = "whmcs-alerts";
+    $title = "Empresa: " . strtoupper(getCompanyNameConfiguredInWHMCS());
+    $color  = 'danger';
+    $icon   = ':red_circle:';
+    $attachments = array(
+        'title' => $title,
+        'text' => $message,
+        'color' => $color
+    );
+    $args = array(
+        'attachments' => [$attachments],
+        'text' => '@channel',
+        'username' => 'Webservices Alert',
+        'channel' => $SLACK_CHANNEL,
+        'link_names' => true,
+        'icon_emoji' => $icon,
+        'responsetype' => 'json'
+    );
+    $data = json_encode($args);
+
+    $ch = curl_init();
+    curl_setopt($ch, CURLOPT_URL, $SLACK_WEBHOOK_NOTIFICATIONS);
+    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "POST");
+    curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, array(
+        'Content-Type: application/json',
+        'Content-Length: ' . strlen($data))
+    );
+    $result = curl_exec($ch);
+    curl_close($ch);
+    return $result;
+}
+
+function getFailedDocumentCreation($execution_start){
+    return Capsule::table('mod_openfactura_retries_log')
+            ->where('last_try_date', '>', $execution_start)
+            ->whereNotIn('response_status', [200, 201])
+            ->orderBy('attempts', 'desc')
+            ->get(['invoice_id', 'attempts', 'next_try_date']);
+}
+
+function createAlertForFailedDocuments($execution_start){
+    $failed_documents_data = getFailedDocumentCreation($execution_start);
+    if (count($failed_documents_data) > 0){
+        $message_alert = "Invoices no emitidas: "."\n";
+        $i = 0;
+        foreach ($failed_documents_data as $failed_document_data) {
+            $message_alert = $message_alert."ID: ".$failed_document_data->invoice_id." | Intentos: ".$failed_document_data->attempts;
+            if ($failed_document_data->attempts < 5){
+                $try_attempt = "Proximo";
+                if ($failed_document_data->attempts == 4){
+                    $try_attempt = "Ultimo";
                 }
-            }
-            //sucursal
-            $sucursal_json = json_decode(base64_decode($openfactura_config[0]->sucursales,true),true);
-            if(!empty($sucursal_json)){
-                foreach ($sucursal_json as $key => $value) {
-                    if($value['direccion'] == $openfactura_config[0]->sucursal_active ){
-                        $sucursal = $value['cdgSIISucur'];
-                        break;
-                    }
-                }
+                $message_alert = $message_alert. " | ".$try_attempt." intento después de las: ".$failed_document_data->next_try_date."\n ";
             }
             else{
-                $sucursal = $openfactura_config[0]->cdgSIISucur;
+                $message_alert = $message_alert. " | Invoice quedará sin ser emitida!"."\n";
             }
+            $i = $i + 1;
+        }
+        sendAlertBySlack($message_alert);
+    }
+}
 
-            // Final json
-            $json = [
-                "response" => ["SELF_SERVICE","PDF"],
-                "dte" => [
-                    "Encabezado" => [
-                        "IdDoc" => [
-                            "FchEmis" => date( 'Y-m-d' ),
-                            "IndMntNeto" => 2
-                        ],
-                        "Emisor" => [
-                            "RUTEmisor" => $openfactura_config[0]->rut,
-                            "RznSocEmisor" => substr($openfactura_config[0]->razon_social,0,100),
-                            "GiroEmisor" => substr($openfactura_config[0]->glosa_descriptiva,0,80),
-                            "CdgSIISucur" => $sucursal,
-                            "DirOrigen" => substr($openfactura_config[0]->direccion_origen,0,60),
-                            "CmnaOrigen" => substr($openfactura_config[0]->comuna_origen,0,20),
-                            "Acteco" => $acteco
-                        ],
-                        "Totales" => [ 
-                            "MntNeto" => round($MntNeto),
-                            "TasaIVA" => $result_invoice['taxrate'],
-                            "IVA" => round($result_invoice['tax']),
-                            "MntTotal" => round($result_invoice['total'])
-                        ]
-                    ],
-                    "Detalle" =>  $detalle
-                ],
-               "customer" => [ 
-                    "fullName" => $user['fullname'],
-                    "email" => $user['email']
-                ],
-                "customizePage" => [ 
-                    "externalReference" => [ 
-                        "hyperlinkText" => $openfactura_config[0]->name_doc_base.' Nº'.$invoiceid ,
-                        "hyperlinkURL" => $openfactura_config[0]->url_doc_base.'/viewinvoice.php?id='.$invoiceid
-                    ]
-                ],
-                "selfService" => [
-                    "issueBoleta" => (boolean)$openfactura_config[0]->generate_boleta,
-                    "allowFactura" => (boolean)$openfactura_config[0]->allow_factura,
-                    "documentReference" => [ 
-                        [
-                            "type" => 801,
-                            "ID" => $result_invoice['invoiceid'],
-                            "date" => $result_invoice['date']
-                        ]
-                    ]
-                ],
-                "service" => "SS",
-                "custom" => [
-                    "origin" => "WHMCS"
-                ] 
-            ];
+function validateInvoiceEmissionState($invoiceId){
+    $result = Capsule::table('tblinvoices')
+            ->whereNotIn('tblinvoices.id', function ($query) {
+                $query->select('invoice_id')
+                    ->from('mod_openfactura_registry');
+            })
+            ->whereNotIn('tblinvoices.id', function ($query) {
+                $query->select('invoice_id')
+                    ->from('mod_openfactura_installment_invoices');
+            })
+            ->where('tblinvoices.id', '=', $invoiceId)
+            ->count(); 
 
-            if($openfactura_config[0]->link_logo != null){
-               $json['customizePage']['urlLogo'] = $openfactura_config[0]->link_logo;
-            }
-            if(!empty($descuento)){
-                // Add global discount 
-                $json['dte']['DscRcgGlobal'] = $descuento; 
-            }
-
-            for ($i=0; $i < 5; $i++) { 
-                $curl = curl_init();
-                curl_setopt( $curl, CURLOPT_HTTPHEADER, $header );
-                curl_setopt( $curl, CURLOPT_URL, $url );
-                curl_setopt( $curl, CURLOPT_POST, true );
-                curl_setopt( $curl, CURLOPT_POSTFIELDS, json_encode ($json));
-                curl_setopt( $curl, CURLOPT_RETURNTRANSFER, true );
-                curl_setopt( $curl, CURLOPT_FORBID_REUSE, true );
-                $response = curl_exec( $curl );
-                $info = curl_getinfo( $curl );
-                if ( in_array( $info[ 'http_code' ], [ 200, 201 ] ) ){
-                    $i = 10;
-                    try{
-                        $response2 = json_decode($response,true);
-                        if( isset($response2['SELF_SERVICE']['url']) ){
-                            // Generate URL    
-                            $insertRegistry = Capsule::table('mod_openfactura_registry')->insert(
-                                        [
-                                            'apikey' => $openfactura_config[0]->apikey,
-                                            'invoice_id' => $invoiceid ,
-                                            'url' => $response2['SELF_SERVICE']['url'],
-                                            'status' => 'done',
-                                            'amount' => $result_invoice['total'],
-                                            'name' => $user['fullname'],
-                                            'email' => $user['email'],
-                                            'date' => date( 'Y-m-d' ),
-                                            'user_id' => $user['id'],
-                                            'json_send' => base64_encode(json_encode($json))
-                                        ]
-                            );
-                            $command = 'UpdateInvoice';
-                            $postData = array(
-                                'invoiceid' => $invoiceid,
-                                'notes' => 'Obtén tu documento tributario en '.$response2['SELF_SERVICE']['url']                          
-                            );
-                            $adminUsername = $adminUsername;
-                            $results = localAPI($command, $postData, $adminUsername);
-
-                            logModuleCall('openfactura', 'Hook Sent to OF invoice: '.$invoiceid, json_encode( $json, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ), $response , $response, $response);
-                        }
-                        else{
-                            $insertRegistry = Capsule::table('mod_openfactura_registry')->insert(
-                                [
-                                    'apikey' => $openfactura_config[0]->apikey,
-                                    'invoice_id' => $invoiceid ,
-                                    'url' => '',
-                                    'status' => 'error',
-                                    'amount' => $result_invoice['total'],
-                                    'name' => $user['fullname'],
-                                    'email' => $user['email'],
-                                    'date' => date( 'Y-m-d' ),
-                                    'user_id' => $user['id'],
-                                    'json_send' => base64_encode(json_encode($json))
-                                ]
-                            );                  
-                            logModuleCall('openfactura', 'Error in Hook Sent to OF invoice: '.$invoiceid, json_encode( $json, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ), $response , $response, $response);
-                        }            
-                    } catch (\Exception $e) {
-                        logModuleCall('openfactura', 'Error in Hook Sent to OF invoice: '.$invoiceid, json_encode( $json, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ), $response , $response, $response);
-                    }
-                }
-                usleep(2000000);
-            }
-            if( $i < 9 ){
-                try{
-                    $insertRegistry = Capsule::table('mod_openfactura_registry')->insert(
-                        [
-                            'apikey' => $openfactura_config[0]->apikey,
-                            'invoice_id' => $invoiceid ,
-                            'status' => 'error',
-                            'amount' => $result_invoice['total'],
-                            'name' => $user['fullname'],
-                            'email' => $user['email'],
-                            'date' => date( 'Y-m-d' ),
-                            'user_id' => $user['id'],
-                            'json_send' => base64_encode(json_encode($json))
-                        ]
-                    );
-                } catch (\Exception $e) {
-                    logModuleCall('openfactura', 'Error in save registry: '.$invoiceid, json_encode( $json, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ), $response , $e, $response);
-                }
-                logModuleCall('openfactura', 'Hook Error in Sent to OF', json_encode( $json, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ), $response , $response, $response);
-            } 
-            curl_close( $curl );
-        }   
+    if ($result == 0)
+    {
+        return true;
     }
     else{
-        logModuleCall('openfactura', ' ERROR  invoice (total < 0 or currency != CLP or country != CL or IVA < 0)', 'invoice ID: '.$invoiceid, '' , '', '');
+        return false;
+    }
+}
+
+add_hook('AfterCronJob', 1, function($vars) {
+    /*
+    *   Every 5 minutes to retry paid invoices that meet the criteria, but due to execution problems they were not added
+    */
+
+    try {
+        // Date range to consider
+        $offsetMinutes = 10;    // Ignore invoices paid in the last minutes, to prevent them from still executing actions
+        $checkRangeMinutes = 30;
+        $actualDate = date("Y-m-d H:i:s");
+        $endDate = date('Y-m-d H:i:s', strtotime($actualDate . ' -' . $offsetMinutes . ' minutes'));
+        $startDate = date('Y-m-d H:i:s', strtotime($endDate . ' -' . $checkRangeMinutes . ' minutes'));
+        // Paid invoices that meet the criteria, but do not appear in mod_openfactura_registry
+        $pendingInvoices = getInvoicesToRetry($startDate, $endDate, $actualDate);
+        $pendingInvoicesAsArray = json_decode(json_encode($pendingInvoices), true);
+
+        foreach ($pendingInvoicesAsArray as $invoice) {
+            $isEmitted = validateInvoiceEmissionState($invoice["id"]);
+
+            if (!$isEmitted){
+                $new_emission_attempts = $invoice["emission_attempts"] != null ? $invoice["emission_attempts"] + 1 : 1;
+                if ($new_emission_attempts == 1){
+                    Capsule::table('mod_openfactura_retries')->insert(['invoice_id' => $invoice["id"], 'date' => date('Y-m-d H:i:s'), 'emission_attempts' => $new_emission_attempts, 'updated_at' => date('Y-m-d H:i:s')]);
+                }
+                else{
+                    Capsule::table('mod_openfactura_retries')->where('invoice_id', '=', $invoice["id"])->update(['emission_attempts' => $new_emission_attempts, 'updated_at' => date('Y-m-d H:i:s')]);
+                }
+                openfacturaCreateDocument($invoice["id"], $new_emission_attempts);
+            }
+        }
+        
+        createAlertForFailedDocuments($actualDate);
+        
+
+    } catch (\Exception $e) {
+        logActivity("[billing-error] AfterCronJob-openFactura: " . $e->getMessage());
     }
 });

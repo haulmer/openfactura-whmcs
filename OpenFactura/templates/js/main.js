@@ -10400,10 +10400,10 @@ i;f++){d=c[f];for(e=d.firstChild;e;){if("TD"==e.nodeName.toUpperCase()||"TH"==e.
 !a.bSortCellsTop))d[f]=c[b][f].cell;return d}function sa(a,b,c){r(a,"aoServerParams","serverParams",[b]);if(b&&h.isArray(b)){var d={},e=/(.*?)\[\]$/;h.each(b,function(a,b){var c=b.name.match(e);c?(c=c[0],d[c]||(d[c]=[]),d[c].push(b.value)):d[b.name]=b.value});b=d}var f,g=a.ajax,j=a.oInstance,i=function(b){r(a,null,"xhr",[a,b,a.jqXHR]);c(b)};if(h.isPlainObject(g)&&g.data){f=g.data;var m="function"===typeof f?f(b,a):f,b="function"===typeof f&&m?m:h.extend(!0,b,m);delete g.data}m={data:b,success:function(b){var c=
 b.error||b.sError;c&&K(a,0,c);a.json=b;i(b)},dataType:"json",cache:!1,type:a.sServerMethod,error:function(b,c){var d=r(a,null,"xhr",[a,null,a.jqXHR]);-1===h.inArray(!0,d)&&("parsererror"==c?K(a,0,"Invalid JSON response",1):4===b.readyState&&K(a,0,"Ajax error",7));C(a,!1)}};a.oAjaxData=b;r(a,null,"preXhr",[a,b]);a.fnServerData?a.fnServerData.call(j,a.sAjaxSource,h.map(b,function(a,b){return{name:b,value:a}}),i,a):a.sAjaxSource||"string"===typeof g?a.jqXHR=h.ajax(h.extend(m,{url:g||a.sAjaxSource})):
 "function"===typeof g?a.jqXHR=g.call(j,b,i,a):(a.jqXHR=h.ajax(h.extend(m,g)),g.data=f)}function mb(a){return a.bAjaxDataGet?(a.iDraw++,C(a,!0),sa(a,vb(a),function(b){wb(a,b)}),!1):!0}function vb(a){var b=a.aoColumns,c=b.length,d=a.oFeatures,e=a.oPreviousSearch,f=a.aoPreSearchCols,g,j=[],i,m,l,k=X(a);g=a._iDisplayStart;i=!1!==d.bPaginate?a._iDisplayLength:-1;var t=function(a,b){j.push({name:a,value:b})};t("sEcho",a.iDraw);t("iColumns",c);t("sColumns",D(b,"sName").join(","));t("iDisplayStart",g);t("iDisplayLength",
-i);var G={draw:a.iDraw,columns:[],order:[],start:g,length:i,search:{value:e.sSearch,regex:e.bRegex}};for(g=0;g<c;g++)m=b[g],l=f[g],i="function"==typeof m.mData?"function":m.mData,G.columns.push({data:i,name:m.sName,searchable:m.bSearchable,orderable:m.bSortable,search:{value:l.sSearch,regex:l.bRegex}}),t("mDataProp_"+g,i),d.bFilter&&(t("sSearch_"+g,l.sSearch),t("bRegex_"+g,l.bRegex),t("bSearchable_"+g,m.bSearchable)),d.bSort&&t("bSortable_"+g,m.bSortable);d.bFilter&&(t("sSearch",e.sSearch),t("bRegex",
+i);var G={draw:a.iDraw,columns:[],order:[],start:g,length:i,search:{value:e.sSearch,regex:e.bRegex}, filter: e};for(g=0;g<c;g++)m=b[g],l=f[g],i="function"==typeof m.mData?"function":m.mData,G.columns.push({data:i,name:m.sName,searchable:m.bSearchable,orderable:m.bSortable,search:{value:l.sSearch,regex:l.bRegex}}),t("mDataProp_"+g,i),d.bFilter&&(t("sSearch_"+g,l.sSearch),t("bRegex_"+g,l.bRegex),t("bSearchable_"+g,m.bSearchable)),d.bSort&&t("bSortable_"+g,m.bSortable);d.bFilter&&(t("sSearch",e.sSearch),t("bRegex",
 e.bRegex));d.bSort&&(h.each(k,function(a,b){G.order.push({column:b.col,dir:b.dir});t("iSortCol_"+a,b.col);t("sSortDir_"+a,b.dir)}),t("iSortingCols",k.length));b=n.ext.legacy.ajax;return null===b?a.sAjaxSource?j:G:b?j:G}function wb(a,b){var c=ta(a,b),d=b.sEcho!==k?b.sEcho:b.draw,e=b.iTotalRecords!==k?b.iTotalRecords:b.recordsTotal,f=b.iTotalDisplayRecords!==k?b.iTotalDisplayRecords:b.recordsFiltered;if(d){if(1*d<a.iDraw)return;a.iDraw=1*d}oa(a);a._iRecordsTotal=parseInt(e,10);a._iRecordsDisplay=parseInt(f,
-10);d=0;for(e=c.length;d<e;d++)O(a,c[d]);a.aiDisplay=a.aiDisplayMaster.slice();a.bAjaxDataGet=!1;P(a);a._bInitComplete||ua(a,b);a.bAjaxDataGet=!0;C(a,!1)}function ta(a,b){var c=h.isPlainObject(a.ajax)&&a.ajax.dataSrc!==k?a.ajax.dataSrc:a.sAjaxDataProp;return"data"===c?b.aaData||b[c]:""!==c?S(c)(b):b}function qb(a){var b=a.oClasses,c=a.sTableId,d=a.oLanguage,e=a.oPreviousSearch,f=a.aanFeatures,g='<input type="search" class="'+b.sFilterInput+'"/>',j=d.sSearch,j=j.match(/_INPUT_/)?j.replace("_INPUT_",
-g):j+g,b=h("<div/>",{id:!f.f?c+"_filter":null,"class":b.sFilter}).append(h("<label/>").append(j)),f=function(){var b=!this.value?"":this.value;b!=e.sSearch&&(ga(a,{sSearch:b,bRegex:e.bRegex,bSmart:e.bSmart,bCaseInsensitive:e.bCaseInsensitive}),a._iDisplayStart=0,P(a))},g=null!==a.searchDelay?a.searchDelay:"ssp"===y(a)?400:0,i=h("input",b).val(e.sSearch).attr("placeholder",d.sSearchPlaceholder).on("keyup.DT search.DT input.DT paste.DT cut.DT",g?Oa(f,g):f).on("keypress.DT",function(a){if(13==a.keyCode)return!1}).attr("aria-controls",
+10);d=0;for(e=c.length;d<e;d++)O(a,c[d]);a.aiDisplay=a.aiDisplayMaster.slice();a.bAjaxDataGet=!1;P(a);a._bInitComplete||ua(a,b);a.bAjaxDataGet=!0;C(a,!1)}function ta(a,b){var c=h.isPlainObject(a.ajax)&&a.ajax.dataSrc!==k?a.ajax.dataSrc:a.sAjaxDataProp;return"data"===c?b.aaData||b[c]:""!==c?S(c)(b):b}function qb(a){var b=a.oClasses,c=a.sTableId,d=a.oLanguage,e=a.oPreviousSearch,f=a.aanFeatures,g='<select id="filter-select" class="form-control" style="width:40%;height:100%"><option value=0>N° de invoice</option><option value=1>Nombre o apellido</option><option value=2>Correo</option></select> <div style="width:55%;height:100%"><input type="search" class="'+b.sFilterInput+'"/></div>',j=d.sSearch,j=j.match(/_INPUT_/)?j.replace("_INPUT_",g):j+g,b=h("<div/>",
+{id:!f.f?c+"_filter":null,"class":b.sFilter}).append(h("<label/>").append(j)),f=function(){var b=!this.value?"":this.value;b!=e.sSearch&&(ga(a,{sSearch:b,bRegex:e.bRegex,bSmart:e.bSmart,bCaseInsensitive:e.bCaseInsensitive}),a._iDisplayStart=0,P(a))},g=null!==a.searchDelay?a.searchDelay:"ssp"===y(a)?400:0,i=h("input",b).val(e.sSearch).attr("placeholder",d.sSearchPlaceholder).on("keyup.DT search.DT input.DT paste.DT cut.DT",g?Oa(f,g):f).on("keypress.DT",function(a){if(13==a.keyCode)return!1}).attr("aria-controls",
 c);h(a.nTable).on("search.dt.DT",function(b,c){if(a===c)try{i[0]!==H.activeElement&&i.val(e.sSearch)}catch(d){}});return b[0]}function ga(a,b,c){var d=a.oPreviousSearch,e=a.aoPreSearchCols,f=function(a){d.sSearch=a.sSearch;d.bRegex=a.bRegex;d.bSmart=a.bSmart;d.bCaseInsensitive=a.bCaseInsensitive};Ga(a);if("ssp"!=y(a)){xb(a,b.sSearch,c,b.bEscapeRegex!==k?!b.bEscapeRegex:b.bRegex,b.bSmart,b.bCaseInsensitive);f(b);for(b=0;b<e.length;b++)yb(a,e[b].sSearch,b,e[b].bEscapeRegex!==k?!e[b].bEscapeRegex:e[b].bRegex,
 e[b].bSmart,e[b].bCaseInsensitive);zb(a)}else f(b);a.bFiltered=!0;r(a,null,"search",[a])}function zb(a){for(var b=n.ext.search,c=a.aiDisplay,d,e,f=0,g=b.length;f<g;f++){for(var j=[],i=0,m=c.length;i<m;i++)e=c[i],d=a.aoData[e],b[f](a,d._aFilterData,e,d._aData,i)&&j.push(e);c.length=0;h.merge(c,j)}}function yb(a,b,c,d,e,f){if(""!==b){for(var g=[],j=a.aiDisplay,d=Pa(b,d,e,f),e=0;e<j.length;e++)b=a.aoData[j[e]]._aFilterData[c],d.test(b)&&g.push(j[e]);a.aiDisplay=g}}function xb(a,b,c,d,e,f){var d=Pa(b,
 d,e,f),f=a.oPreviousSearch.sSearch,g=a.aiDisplayMaster,j,e=[];0!==n.ext.search.length&&(c=!0);j=Ab(a);if(0>=b.length)a.aiDisplay=g.slice();else{if(j||c||f.length>b.length||0!==b.indexOf(f)||a.bSorted)a.aiDisplay=g.slice();b=a.aiDisplay;for(c=0;c<b.length;c++)d.test(a.aoData[b[c]]._sFilterRow)&&e.push(b[c]);a.aiDisplay=e}}function Pa(a,b,c,d){a=b?a:Qa(a);c&&(a="^(?=.*?"+h.map(a.match(/"[^"]+"|[^ ]+/g)||[""],function(a){if('"'===a.charAt(0))var b=a.match(/^"(.*)"$/),a=b?b[1]:a;return a.replace('"',
@@ -10503,7 +10503,7 @@ this.rows(b).nodes(),c=h(c);return h([].concat(c.filter(a).toArray(),c.find(a).t
 this.context;return a.length?a[0].oInit:null});o("data()",function(){return this.iterator("table",function(a){return D(a.aoData,"_aData")}).flatten()});o("destroy()",function(a){a=a||!1;return this.iterator("table",function(b){var c=b.nTableWrapper.parentNode,d=b.oClasses,e=b.nTable,f=b.nTBody,g=b.nTHead,j=b.nTFoot,i=h(e),f=h(f),k=h(b.nTableWrapper),l=h.map(b.aoData,function(a){return a.nTr}),o;b.bDestroying=!0;r(b,"aoDestroyCallback","destroy",[b]);a||(new s(b)).columns().visible(!0);k.off(".DT").find(":not(tbody *)").off(".DT");
 h(E).off(".DT-"+b.sInstance);e!=g.parentNode&&(i.children("thead").detach(),i.append(g));j&&e!=j.parentNode&&(i.children("tfoot").detach(),i.append(j));b.aaSorting=[];b.aaSortingFixed=[];wa(b);h(l).removeClass(b.asStripeClasses.join(" "));h("th, td",g).removeClass(d.sSortable+" "+d.sSortableAsc+" "+d.sSortableDesc+" "+d.sSortableNone);f.children().detach();f.append(l);g=a?"remove":"detach";i[g]();k[g]();!a&&c&&(c.insertBefore(e,b.nTableReinsertBefore),i.css("width",b.sDestroyWidth).removeClass(d.sTable),
 (o=b.asDestroyStripes.length)&&f.children().each(function(a){h(this).addClass(b.asDestroyStripes[a%o])}));c=h.inArray(b,n.settings);-1!==c&&n.settings.splice(c,1)})});h.each(["column","row","cell"],function(a,b){o(b+"s().every()",function(a){var d=this.selector.opts,e=this;return this.iterator(b,function(f,g,h,i,m){a.call(e[b](g,"cell"===b?h:d,"cell"===b?d:k),g,h,i,m)})})});o("i18n()",function(a,b,c){var d=this.context[0],a=S(a)(d.oLanguage);a===k&&(a=b);c!==k&&h.isPlainObject(a)&&(a=a[c]!==k?a[c]:
-a._);return a.replace("%d",c)});n.version="1.10.19";n.settings=[];n.models={};n.models.oSearch={bCaseInsensitive:!0,sSearch:"",bRegex:!1,bSmart:!0};n.models.oRow={nTr:null,anCells:null,_aData:[],_aSortData:null,_aFilterData:null,_sFilterRow:null,_sRowStripe:"",src:null,idx:-1};n.models.oColumn={idx:null,aDataSort:null,asSorting:null,bSearchable:null,bSortable:null,bVisible:null,_sManualType:null,_bAttrSrc:!1,fnCreatedCell:null,fnGetData:null,fnSetData:null,mData:null,mRender:null,nTh:null,nTf:null,
+a._);return a.replace("%d",c)});n.version="1.10.19";n.settings=[];n.models={};n.models.oSearch={bCaseInsensitive:!0,sSearch:"",filter:"gola",bRegex:!1,bSmart:!0};n.models.oRow={nTr:null,anCells:null,_aData:[],_aSortData:null,_aFilterData:null,_sFilterRow:null,_sRowStripe:"",src:null,idx:-1};n.models.oColumn={idx:null,aDataSort:null,asSorting:null,bSearchable:null,bSortable:null,bVisible:null,_sManualType:null,_bAttrSrc:!1,fnCreatedCell:null,fnGetData:null,fnSetData:null,mData:null,mRender:null,nTh:null,nTf:null,
 sClass:null,sContentPadding:null,sDefaultContent:null,sName:null,sSortDataType:"std",sSortingClass:null,sSortingClassJUI:null,sTitle:null,sType:null,sWidth:null,sWidthOrig:null};n.defaults={aaData:null,aaSorting:[[0,"asc"]],aaSortingFixed:[],ajax:null,aLengthMenu:[10,25,50,100],aoColumns:null,aoColumnDefs:null,aoSearchCols:[],asStripeClasses:null,bAutoWidth:!0,bDeferRender:!1,bDestroy:!1,bFilter:!0,bInfo:!0,bLengthChange:!0,bPaginate:!0,bProcessing:!1,bRetrieve:!1,bScrollCollapse:!1,bServerSide:!1,
 bSort:!0,bSortMulti:!0,bSortCellsTop:!1,bSortClasses:!0,bStateSave:!1,fnCreatedRow:null,fnDrawCallback:null,fnFooterCallback:null,fnFormatNumber:function(a){return a.toString().replace(/\B(?=(\d{3})+(?!\d))/g,this.oLanguage.sThousands)},fnHeaderCallback:null,fnInfoCallback:null,fnInitComplete:null,fnPreDrawCallback:null,fnRowCallback:null,fnServerData:null,fnServerParams:null,fnStateLoadCallback:function(a){try{return JSON.parse((-1===a.iStateDuration?sessionStorage:localStorage).getItem("DataTables_"+
 a.sInstance+"_"+location.pathname))}catch(b){}},fnStateLoadParams:null,fnStateLoaded:null,fnStateSaveCallback:function(a,b){try{(-1===a.iStateDuration?sessionStorage:localStorage).setItem("DataTables_"+a.sInstance+"_"+location.pathname,JSON.stringify(b))}catch(c){}},fnStateSaveParams:null,iStateDuration:7200,iDeferLoading:null,iDisplayLength:10,iDisplayStart:0,iTabIndex:0,oClasses:{},oLanguage:{oAria:{sSortAscending:": activate to sort column ascending",sSortDescending:": activate to sort column descending"},
@@ -10775,16 +10775,30 @@ const doHTTPRequest = (urlAction, invoice, progressBarEl, loadingItemEl) => {
         hasLoadingItem = true;
         loadingItemEl.classList.add('is-loading');
     }
+	const urlParams = new URLSearchParams(window.location.search);
+	let url = "";
+	if (urlParams.get('view') == 'sin-cuota'){
+		url = 'addonmodules.php?module=OpenFactura&action=registration&view=sin-cuota&' + urlAction + '=' + invoice;
+	}
+	else{
+		url = 'addonmodules.php?module=OpenFactura&action=registration&view=cuota&' + urlAction + '=' + invoice
+	}
 
-		$.get('addonmodules.php?module=OpenFactura&action=registration&' + urlAction + '=' + invoice,{},
+		$.get(url,{},
 			function(res) {
 				let isError = false;
 
 				// Handle response type
 				var parser = new DOMParser();
 				var el = parser.parseFromString(res, "text/html");
-				var dataDirty = el.getElementById("response-api").innerHTML;
-				isError = Number(dataDirty) === '400';
+				var dataDirty = null;
+				if (el.getElementById("response-api") != null){
+					dataDirty = el.getElementById("response-api").innerHTML;
+				}
+				else{
+					dataDirty = "400";
+				}
+				isError = Number(dataDirty) === 400;
 
 				// Manage errors and success response
 				if (isError) {
@@ -10795,6 +10809,8 @@ const doHTTPRequest = (urlAction, invoice, progressBarEl, loadingItemEl) => {
 						message='Error al momento de re-enviar el e-mail';
 					} else if(urlAction === 'resendURL'){
 						message='Error al generar enlace del autoservicio';
+					} else if(urlAction === 'deleteToken'){
+						message='Error al eliminar token de factura correctamente';
 					} else{
 						message='Error al actualizar estado';
 					}
@@ -10812,6 +10828,8 @@ const doHTTPRequest = (urlAction, invoice, progressBarEl, loadingItemEl) => {
 						message='Re-envió de e-mail exitoso';
 					} else if(urlAction === 'resendURL'){
 						message='Generación de enlace exitosa';
+					} else if(urlAction === 'deleteToken'){
+						message='Se elimino el token de factura correctamente';
 					} else{
 						message='Actualización de estado exitosa';
 					}
@@ -10821,7 +10839,7 @@ const doHTTPRequest = (urlAction, invoice, progressBarEl, loadingItemEl) => {
 						width: '360px',
 						backgroundColor: 'rgba(0, 0, 0, .87)'
 					});
-					if (urlAction === 'resendURL' || urlAction === 'updateState') {
+					if (urlAction === 'resendURL' || urlAction === 'updateState'|| urlAction === 'deleteToken') {
 						const table = $('#dataTable').DataTable();
 						setTimeout(() => {
 							table.ajax.reload(null, false)
@@ -11202,6 +11220,7 @@ const headers = [
             return stateInvoice;
         }
 	},
+	{data: 'folio', title: 'Folio/s Documento/s<i></i>'},
 	{
         data: 'status',
         title: '<i></i>',
@@ -11209,7 +11228,9 @@ const headers = [
             let status = '';
             // let's say "data" can be done|error
             if (!!data) {
-                status = `<i class="status__refresh ttlp _openDialog-state" data-tooltip="Actualizar estado">${row.number}</i>`;
+				if((row.status_token !== 'delete') && (row.view === 'sin-cuota')){
+                	status = `<i class="status__refresh ttlp _openDialog-state" data-tooltip="Actualizar estado">${row.number}</i>`;
+				}
             }
             return status;
         }
@@ -11218,21 +11239,42 @@ const headers = [
         data: 'status',
         title: 'Acciones <i></i>',
         render: (data, type, row) => {
-            let emailLink = '';
-            let openLink = '';
-            let status = '';
-            // let's say "data" can be done|error
-            if (!!data) {
-                emailLink = `<a href="#" class="action_email ttlp _openDialog-mail" data-tooltip="Reenviar correo">${row.number}</a>`;
-                openLink = `<a href="${data}" target="_blank" class="action_website ttlp" data-tooltip="Ir al enlace de autoservicio">${row.number}</a>`;
-                status = `<i class="status__done ttlp _openDialog-success" data-tooltip="Aprobado">${row.number}</i>`;
-            } else {
-                emailLink = `<i class="action_email disabled">${row.number}</i>`;
-                openLink = `<i class="action_website disabled">${row.number}</i>`;
-                status = `<a href="${MAIN_URL}/reactivate/?number=${row.number}" class="status__error ttlp _openDialog-error" data-tooltip="Re-solicitar enlace">${row.number}</a>`;
-            }
+            let emailLink 		= '';
+            let openLink 		= '';
+            let status 			= '';
+			let invoice_delete 	= '';
 
-            return emailLink + openLink + status;
+            // let's say "data" can be done|error
+			if (row.view == 'sin-cuota'){	
+            	if (!!data) {			
+					if(row.status_token === 'delete'){
+						emailLink 		= `<i class="action_email disabled">${row.number}</i>`;
+						openLink 		= `<i class="action_website disabled">${row.number}</i>`;
+						status 			= `<a href="${MAIN_URL}/reactivate/?number=${row.number}" class="status__error ttlp _openDialog-error" data-tooltip="Enlace eliminado manualmente, ¿Re-solicitar enlace?">${row.number}</a>`;
+						invoice_delete 	= `<i class="action_delete disabled">${row.number}</i>`;
+
+					}else{
+						emailLink 		= `<a href="#" class="action_email ttlp _openDialog-mail" data-tooltip="Reenviar correo">${row.number}</a>`;
+						openLink 		= `<a href="${data}" target="_blank" class="action_website ttlp" data-tooltip="Ir al enlace de autoservicio">${row.number}</a>`;
+						status 			= `<i class="status__done ttlp _openDialog-success" data-tooltip="Aprobado">${row.number}</i>`;
+						invoice_delete 	= `<i class="action_delete ttlp _openDialog-delete" data-tooltip="Eliminar link de autoservicio">${row.number}</i>`;
+					}
+				} else {
+					emailLink 		= `<i class="action_email disabled">${row.number}</i>`;
+					openLink 		= `<i class="action_website disabled">${row.number}</i>`;
+					status 			= `<a href="${MAIN_URL}/reactivate/?number=${row.number}" class="status__error ttlp _openDialog-error" data-tooltip="¿Re-solicitar enlace?">${row.number}</a>`;
+					invoice_delete 	= `<i class="action_delete disabled">${row.number}</i>`;
+				}
+			}
+			else{
+				if (!!data) {
+					if((row.status_token !== 'delete') && (row.type == 'supplies_document')){
+						status = `<i class="status__refresh ttlp _openDialog-state" data-tooltip="Actualizar estado">${row.number}</i>`;
+					}
+				}
+			}
+
+            return emailLink + openLink + status + invoice_delete;
         }
     }
 ];
@@ -11284,6 +11326,10 @@ $('#send-invoice').click(event => {
 			else if(Number(code_response) === 4006)  {
 				const error = document.getElementById('error-message');
 				error.innerText='El invoice que desea agregar no ha sido pagado.';
+			}
+			else if(Number(code_response) === 4007)  {
+				const error = document.getElementById('error-message');
+				error.innerText='El invoice que desea agregar tiene items en cuotas.';
 			}
 		}
 	);
@@ -11357,6 +11403,39 @@ $(document).ready(function () {
         });
     });
 
+	$(document).on('click', '._openDialog-delete', (e) => {
+		e.preventDefault();
+		const link = e.target;
+				const linkUrl = link.href;
+				const invoice = $(link).text();
+		$.confirm({
+			title: 'Eliminación de Enlace de autoservicio #'+invoice,
+			content: 'El enlace de autoservicio será eliminado de forma permanente y el usuario no tendrá acceso a el, ¿Desea Continuar?',
+			backgroundDismiss: true,
+			boxWidth: '512px',
+			useBootstrap: false,
+			animation: 'none',
+			closeAnimation: 'none',
+			buttons: {
+				cancel: {
+					text: 'Cancelar',
+					bgnClass: 'btn-blue',
+					keys: ['esc']
+				},
+				aceptar: {
+					text: 'Confirmar',
+					btnClass: 'btn-blue',
+					keys: ['enter'],
+					action: function() {
+						const progressBar = findChild(findAncestor(link, 'OF-dataTable__wrapper'), 'progressBar');
+						const tableRow = link.parentNode.parentNode;
+						doHTTPRequest('deleteToken', invoice, progressBar, tableRow);
+					}
+				}
+			}
+		});
+	});
+
     $(document).on('click', '._openDialog-success', () => {
         $.confirm({
             title: 'Enlace generado',
@@ -11403,7 +11482,7 @@ $(document).ready(function () {
 		const progressBar = findChild(findAncestor(link, 'OF-dataTable__wrapper'), 'progressBar');
 		const tableRow = link.parentNode.parentNode;
 		doHTTPRequest('updateState', invoice, progressBar, tableRow);
-});
+	});
 
     $(document).on('click', '._openDialog-error', (e) => {
         e.preventDefault();
@@ -11499,11 +11578,27 @@ $(document).ready(function () {
 
 				let start = data.start;
 
-                let urlAjax = 'addonmodules.php?module=OpenFactura&action=registration&page=data_table,offset='+start+',limit='+data.length;
+				const urlParams = new URLSearchParams(window.location.search);
+				let urlAjax = "";
+
+				if (urlParams.get('view') == 'sin-cuota'){
+					urlAjax = 'addonmodules.php?module=OpenFactura&action=registration&view=sin-cuota&page=data_table,offset='+start+',limit='+data.length;
+				}
+				else{
+					urlAjax = 'addonmodules.php?module=OpenFactura&action=registration&view=cuota&page=data_table,offset='+start+',limit='+data.length;
+				}
+
+				const startDate = urlParams.get('startDate');
+				const endDate = urlParams.get('endDate');
+				
+				if (startDate && endDate) {
+					urlAjax = urlAjax + '&startDate=' + startDate + '&endDate=' + endDate;
+				}
 
 				if (!!data.search && !!data.search.value) {
-						let searchValue = data.search.value;
-						urlAjax = urlAjax + '&orderID=' + searchValue;
+					let searchValue = data.search.value;
+					let filter = $("#filter-select").val();
+					urlAjax = urlAjax + '&filter=' + filter + '&data=' + searchValue;
 				}
 
 				$.get(urlAjax, {},
@@ -11512,8 +11607,19 @@ $(document).ready(function () {
 					var parser = new DOMParser();
 					var el = parser.parseFromString(res, "text/html");
 					var dirtyArray = el.getElementById("response-api").innerHTML;
-					var dataDirtyArray = $.parseJSON(dirtyArray);
+					const resultData = $.parseJSON(dirtyArray);
+					const dataDirtyArray = resultData['rows'];
+					const totalRows = resultData['totalRows'];
+					const rangeRows = resultData['rangeRows'];
+					const filterRows = resultData['filterRows'];
 					var dataClean = [];
+					
+					if (rangeRows == 0){
+						$('#daterange_export').hide();
+					} else {
+						$('#daterange_export').show();
+					}
+
 					// Populate data table
 					dataDirtyArray.forEach(element => {
 						dataClean.push(element);
@@ -11568,8 +11674,8 @@ $(document).ready(function () {
 					// Callback to DataTable variables
 					// force pagination...
 					callback({
-							recordsTotal: 100000,
-							recordsFiltered: 100000,
+							recordsTotal: totalRows,
+							recordsFiltered: filterRows,
 							data: dataClean
 					});
 				});
@@ -11579,15 +11685,17 @@ $(document).ready(function () {
 			pagingType: 'simple',
 			pageLength: 10,
 			lengthMenu: [10, 25, 50, 100],
-			stateSave: true,
+			stateSave: false,
 			columnDefs: [
 					{ orderable: false, targets: 5, width: 128 },
 					{ className: 'of-table-nowrap', targets: [0, headers.length - 1]}
 			],
 			language: {
 					search: '_INPUT_',
-					searchPlaceholder: 'Buscar por # de invoice',
+					searchPlaceholder: 'Búsqueda personalizada',
 					info: 'Viendo _START_ a _END_ de _TOTAL_ entradas',
+					infoEmpty: 'Viendo 0 a 0 de 0 entradas',
+    				infoFiltered: '(filtrado de un total de _MAX_ registros)',
 					zeroRecords: '<div><div class="no-results">' +
 													'<h2>No se han obtenido resultados</h2>' +
 													'<div>Cambia los criterios de busqueda</div>' +

@@ -1,21 +1,18 @@
-
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/main.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/links.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/forms.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/modal.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/tinyModal.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/snackbar.min.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/snackbar-overrides.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/data-table-overrides.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/daterangepicker-overrides.css" />
-<script type="text/javascript" src="../modules/addons/OpenFactura/templates/js/tinyModal.min.js"></script>
-<script type="text/javascript" src="../modules/addons/OpenFactura/templates/js/snackbar.min.js"></script>
+<link rel="stylesheet" href="{$RootDirectory}/modules/addons/OpenFactura/templates/css/main.css" />
+<link rel="stylesheet" href="{$RootDirectory}/modules/addons/OpenFactura/templates/css/links.css" />
+<link rel="stylesheet" href="{$RootDirectory}/modules/addons/OpenFactura/templates/css/forms.css" />
+<link rel="stylesheet" href="{$RootDirectory}/modules/addons/OpenFactura/templates/css/modal.css" />
+<link rel="stylesheet" href="{$RootDirectory}/modules/addons/OpenFactura/templates/css/tinyModal.css" />
+<link rel="stylesheet" href="{$RootDirectory}/modules/addons/OpenFactura/templates/css/snackbar.min.css" />
+<link rel="stylesheet" href="{$RootDirectory}/modules/addons/OpenFactura/templates/css/snackbar-overrides.css" />
+<link rel="stylesheet" href="{$RootDirectory}/modules/addons/OpenFactura/templates/css/data-table-overrides.css" />
+<link rel="stylesheet" href="{$RootDirectory}/modules/addons/OpenFactura/templates/css/daterangepicker-overrides.css" />
 
 <script type="text/javascript" src="https://cdn.jsdelivr.net/jquery/latest/jquery.min.js"></script>
 <script type="text/javascript" src="https://cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>
 <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
-<script type="text/javascript" src="/js/tinyModal.min.js"></script>
-<script type="text/javascript" src="/js/snackbar.min.js"></script>
+<script type="text/javascript" src="{$RootDirectory}/modules/addons/OpenFactura/templates/js/tinyModal.min.js"></script>
+<script type="text/javascript" src="{$RootDirectory}/modules/addons/OpenFactura/templates/js/snackbar.min.js"></script>
 <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
 
 
@@ -31,9 +28,9 @@
               <i class="ico-settings"></i>
               Configuración
             </a>
-            <a href="{$modulelink}&action=registration" class="button active icon">
+            <a href="{$modulelink}&action=registration&view=sin-cuota" class="button active icon">
               <i class="ico-register"></i>
-              Registro de autoservicios
+              Registro de autoservicio
             </a>
           </nav>
         </div>
@@ -45,6 +42,19 @@
   <div class="wrapper">
     <div class="wrapper_content">
       <h1>Registro de autoservicio</h1>
+      <div>
+        <nav>
+          <a href="{$modulelink}&action=registration&view=sin-cuota" class="button active icon">
+            <i class="ico-register"></i>
+            Facturación sin cuotas
+          </a>
+          <a href="{$modulelink}&action=registration&view=cuota" class="button">
+            <i class="ico-register"></i>
+            Facturación en cuotas
+          </a>
+        </nav>
+      </div>
+      <div id="contentArea"></div>
       <p>
         Cada invoice de WHMCS que se marque como pagado generará un enlace de autoservicio que se envía automáticamente
         al
@@ -56,8 +66,14 @@
       
       <div class="linksBlock">
         <a href="#manual-invoice" class="tinymodal-modal link-blue">Agregar Invoice manualmente</a>
-        <button id="daterange" name="daterange" class="link-blue">Exportar CSV</button>
       </div>
+
+      <div class="linksBlock">
+        <label>Mostrando datos para: </label>
+        <button id="daterange_table" name="daterange_table" class="link-blue">Seleccione rango</button>
+        <button id="daterange_export" name="daterange_export" class="link-blue">Exportar CSV</button>
+      </div>
+
     </div>
 
     <div id="manual-invoice" class="tinymodal-window ofModal">
@@ -87,15 +103,56 @@
       </div>
     </div>
 
-
+    
 <script>
-    var today = new Date();
-    var dd = today.getDate();
-  $('#daterange').daterangepicker(
+
+  function formatDate(date, format = 'dd-mm-yyyy') {
+    var dd = date.getDate();
+    var mm = date.getMonth() + 1; //January is 0!
+    var yyyy = date.getFullYear();
+    if (dd < 10) {
+      dd = '0' + dd;
+    } 
+    if (mm < 10) {
+      mm = '0' + mm;
+    }
+    var finalDate = dd+"-"+mm+"-"+yyyy;
+    if (format == 'yyyy-mm-dd') {
+      finalDate = yyyy+"-"+mm+"-"+dd;
+    }
+    return finalDate;
+  }
+
+  function getDatesFromUrl(format = 'dd-mm-yyyy') {
+    const urlParams = new URLSearchParams(window.location.search);
+    const startDate = urlParams.get('startDate');
+    const endDate = urlParams.get('endDate');
+    const hour = ' 00:00:00'; // al generar Date sin hora le resta un dia
+    var start = new Date('2019-01-01' + hour);
+    var end = new Date();
+    if (startDate && endDate) {
+      start = new Date(startDate + hour);
+      end = new Date(endDate + hour);
+    }
+    start = formatDate(start, format);
+    end = formatDate(end, format);
+    return {
+      startDate: start,
+      endDate: end
+    }
+  }
+
+  var today = new Date();
+  var dd = today.getDate();
+  const dates = getDatesFromUrl();
+  $('#daterange_table').daterangepicker(
     {
       opens: 'center',
-      startDate: '01/01/2019', 
-      endDate: Date.now(),
+      showDropdowns: true,
+      linkedCalendars: false,
+      startDate: dates.startDate, 
+      endDate: dates.endDate,
+      minDate: '01/01/2019',
       maxDate: today,
       locale: {
         format: 'DD/MM/YYYY',
@@ -110,14 +167,17 @@
           "V",
           "S"
         ],
+        monthNames: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
+        monthNamesShort: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
       }
-    },
-    function(start, end, label) {
-      window.location.href = "addonmodules.php?module=OpenFactura&action=exportCSV&start="+start.format('YYYY-MM-DD')+"&end="+end.format('YYYY-MM-DD');
     }
   );
-  $('#daterange').on('apply.daterangepicker', function(ev, picker) {
-    window.location.href = "addonmodules.php?module=OpenFactura&action=exportCSV&start="+picker.startDate.format('YYYY-MM-DD')+"&end="+picker.endDate.format('YYYY-MM-DD');
+  $("#daterange_export").click(function(){
+    const dates = getDatesFromUrl(format = 'yyyy-mm-dd');
+    window.location.href = "addonmodules.php?module=OpenFactura&action=exportCSV&view=sin-cuota&start="+dates.startDate+"&end="+dates.endDate;
+  });
+  $('#daterange_table').on('apply.daterangepicker', function(ev, picker) {
+    window.location.href = "addonmodules.php?module=OpenFactura&action=registration&view=sin-cuota&startDate="+picker.startDate.format('YYYY-MM-DD')+"&endDate="+picker.endDate.format('YYYY-MM-DD');
   });
 </script>
 
@@ -127,12 +187,15 @@
         <div class="progressBar">
           <div class="indeterminate"></div>
         </div>
+        <div>
+          <span id="daterange_text"></span>
+        </div>
         <table id="dataTable" class="OF-dataTable hover" style="width: 100%;"></table>
       </div>
     </section>
   </div>
 </div>
-<script src="/templates/js/main.js"></script>
+<script src="{$RootDirectory}/modules/addons/OpenFactura/templates/js/main.js"></script>
 
 <script>
   $(document).ready(function() {
@@ -157,6 +220,9 @@
         closeModal(isShouldSubmitForm);
       });
     });
+
+    const dates = getDatesFromUrl();
+    $("#daterange_table").html(dates.startDate + " a " + dates.endDate);
   });
 
   $('body').on('click', function(event) {

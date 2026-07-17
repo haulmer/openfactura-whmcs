@@ -1,15 +1,5 @@
 
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/main.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/links.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/forms.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/modal.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/tinyModal.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/snackbar.min.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/snackbar-overrides.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/data-table-overrides.css" />
-<link rel="stylesheet" href="../modules/addons/OpenFactura/templates/css/daterangepicker-overrides.css" />
-<script type="text/javascript" src="../modules/addons/OpenFactura/templates/js/tinyModal.min.js"></script>
-<script type="text/javascript" src="../modules/addons/OpenFactura/templates/js/snackbar.min.js"></script>
+<link rel="stylesheet" href="{$RootDirectory}/modules/addons/OpenFactura/templates/css/main.css" />
 
 <div class="of-whmcs">
   <header>
@@ -22,7 +12,7 @@
               <i class="ico-settings"></i>
               Configuración
             </a>
-            <a href="{$modulelink}&action=registration" class="button icon">
+            <a href="{$modulelink}&action=registration&view=sin-cuota" class="button icon">
               <i class="ico-register"></i>
               Registro de autoservicio
             </a>
@@ -188,6 +178,5 @@
 </div>
 
 
-<script src="../modules/addons/OpenFactura/templates/js/main.js"></script>
-
+<script src="{$RootDirectory}/modules/addons/OpenFactura/templates/js/main.js"></script>
 
