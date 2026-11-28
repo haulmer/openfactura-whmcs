@@ -165,7 +165,7 @@ function OpenFactura_upgrade($vars)
     if ($currentlyInstalledVersion < 1.1) {
         $schema = Capsule::schema();
         // Check if the column exists
-        if(!$schema->hasColumn('mod_openfactura_registry', 'status_invoice'));
+        if(!$schema->hasColumn('mod_openfactura_registry', 'status_invoice'))
         {
             $schema->table('mod_openfactura_registry', function($table) {
                 $table->text('status_invoice');
