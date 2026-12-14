@@ -1,0 +1,21 @@
+name: Quality Gates
+
+on:
+  workflow_call:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - develop
+      - master
+
+jobs:
+  quality-gates:
+    name: Quality Gates
+    uses: haulmer/cloud-quality-gates/.github/workflows/quality-gates.yml@v2
+    with: # Quality Gates Configuration
+      runtime: "PHP"
+      grype_fail_on: "critical"
+      code_checks_php_linter_php_version: ""
+      code_checks_php_linter_phpcs_target_path: ""
+      code_checks_php_linter_phpcs_ignore_patterns: "*/vendor/*,*/tests/*"
+    secrets: inherit
